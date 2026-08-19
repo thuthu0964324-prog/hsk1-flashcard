@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HSK Vocabulary - Flashcard Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #ffe5ec, #e8f7ff, #fff4d6);
+    min-height: 100vh;
+    color: #374151;
+}
+
+.container {
+    width: min(950px, 94%);
+    margin: auto;
+    padding: 25px 0 40px;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.header h1 {
+    font-size: 34px;
+    color: #ff6b9a;
+    margin-bottom: 7px;
+}
+
+.header p {
+    color: #777;
+}
+
+.tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.tab {
+    border: none;
+    padding: 12px 22px;
+    border-radius: 30px;
+    background: white;
+    color: #777;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,.08);
+    transition: .25s;
+}
+
+.tab:hover {
+    transform: translateY(-2px);
+}
+
+.tab.active {
+    background: #ff6b9a;
+    color: white;
+}
+
+.card-area {
+    perspective: 1000px;
+    display: flex;
+    justify-content: center;
+}
+
+.flashcard {
+    width: min(600px, 100%);
+    height: 360px;
+    cursor: pointer;
+    position: relative;
+}
+
+.card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: transform .7s;
+    transform-style: preserve-3d;
+}
+
+.flashcard.flipped .card-inner {
+    transform: rotateY(180deg);
+}
+
+.card {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 30px;
+    background: rgba(255,255,255,.95);
+    box-shadow: 0 20px 50px rgba(0,0,0,.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 30px;
+    text-align: center;
+}
+
+.card-front {
+    border: 4px solid #ffd1df;
+}
+
+.card-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(135deg, #fff, #fff0f5);
+    border: 4px solid #ffd1df;
+}
+
+.number {
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    background: #ffe3ed;
+    color: #ff5d91;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.word {
+    font-size: 62px;
+    color: #ff6093;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.pinyin {
+    font-size: 26px;
+    color: #6b7280;
+    margin-bottom: 12px;
+}
+
+.meaning {
+    font-size: 30px;
+    font-weight: bold;
+    color: #333;
+}
+
+.example {
+    color: #888;
+    margin-top: 15px;
+}
+
+.flip-hint {
+    position: absolute;
+    bottom: 20px;
+    color: #aaa;
+    font-size: 14px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    border: none;
+    border-radius: 25px;
+    padding: 13px 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .25s;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+}
+
+.btn-prev,
+.btn-next {
+    background: white;
+    color: #ff6093;
+    box-shadow: 0 5px 15px rgba(0,0,0,.08);
+}
+
+.btn-flip {
+    background: #ff6093;
+    color: white;
+    box-shadow: 0 7px 18px rgba(255,96,147,.3);
+}
+
+.progress {
+    margin: 20px auto;
+    width: min(600px, 100%);
+    height: 10px;
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg,#ff6b9a,#ffb6d0);
+    width: 5%;
+    transition: .3s;
+}
+
+/* QUIZ */
+
+.quiz {
+    display: none;
+    background: rgba(255,255,255,.95);
+    border-radius: 30px;
+    padding: 30px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.1);
+}
+
+.quiz.show {
+    display: block;
+}
+
+.flashcards.hide {
+    display: none;
+}
+
+.quiz-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+.quiz-question {
+    text-align: center;
+    font-size: 54px;
+    color: #ff6093;
+    margin: 25px 0;
+}
+
+.quiz-pinyin {
+    text-align: center;
+    color: #777;
+    font-size: 20px;
+    margin-bottom: 25px;
+}
+
+.answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.answer {
+    border: 2px solid #ffd2e0;
+    background: white;
+    border-radius: 18px;
+    padding: 18px;
+    font-size: 17px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.answer:hover {
+    background: #fff0f5;
+    transform: translateY(-2px);
+}
+
+.answer.correct {
+    background: #d9fbe5;
+    border-color: #50c878;
+}
+
+.answer.wrong {
+    background: #ffe0e0;
+    border-color: #ff6b6b;
+}
+
+.quiz-result {
+    display: none;
+    text-align: center;
+    padding: 30px;
+}
+
+.quiz-result h2 {
+    color: #ff6093;
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.score {
+    font-size: 50px;
+    font-weight: bold;
+    color: #ff6093;
+    margin: 15px;
+}
+
+@media(max-width:600px) {
+
+    .header h1 {
+        font-size: 27px;
+    }
+
+    .flashcard {
+        height: 330px;
+    }
+
+    .word {
+        font-size: 48px;
+    }
+
+    .meaning {
+        font-size: 25px;
+    }
+
+    .answers {
+        grid-template-columns: 1fr;
+    }
+
+    .quiz-question {
+        font-size: 45px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>🐰 HSK Vocabulary Game</h1>
+        <p>Học từ vựng tiếng Trung theo cách thật vui! 🌸</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showFlashcards()">🃏 Flashcard</button>
+        <button class="tab" onclick="showQuiz()">🧠 Trắc nghiệm</button>
+    </div>
+
+    <!-- FLASHCARD -->
+    <div id="flashcards" class="flashcards">
+
+        <div class="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="card-area">
+            <div class="flashcard" id="flashcard" onclick="flipCard()">
+
+                <div class="card-inner">
+
+                    <div class="card card-front">
+
+                        <div class="number" id="cardNumber">
+                            1 / 20
+                        </div>
+
+                        <div class="word" id="chinese">
+                            习惯
+                        </div>
+
+                        <div class="pinyin">
+                            Nhấn vào thẻ để lật 🔄
+                        </div>
+
+                        <div class="flip-hint">
+                            👆 Bấm vào thẻ để xem nghĩa
+                        </div>
+
+                    </div>
+
+                    <div class="card card-back">
+
+                        <div class="number" id="cardNumberBack">
+                            1 / 20
+                        </div>
+
+                        <div class="word" id="backChinese">
+                            习惯
+                        </div>
+
+                        <div class="pinyin" id="pinyin">
+                            xíguàn
+                        </div>
+
+                        <div class="meaning" id="meaning">
+                            Thói quen
+                        </div>
+
+                        <div class="example" id="example">
+                            这是我的习惯。
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-prev" onclick="previousCard()">
+                ← Thẻ trước
+            </button>
+
+            <button class="btn btn-flip" onclick="flipCard()">
+                🔄 Lật thẻ
+            </button>
+
+            <button class="btn btn-next" onclick="nextCard()">
+                Thẻ tiếp →
+            </button>
+        </div>
+
+    </div>
+
+
+    <!-- QUIZ -->
+
+    <div id="quiz" class="quiz">
+
+        <div class="quiz-top">
+            <span id="quizNumber">Câu 1 / 20</span>
+            <span id="quizScore">⭐ Điểm: 0</span>
+        </div>
+
+        <div class="quiz-question" id="quizQuestion">
+            习惯
+        </div>
+
+        <div class="quiz-pinyin" id="quizPinyin">
+            xíguàn
+        </div>
+
+        <div class="answers" id="answers"></div>
+
+        <div class="quiz-result" id="quizResult">
+            <h2>🎉 Hoàn thành!</h2>
+
+            <p>Điểm của bạn:</p>
+
+            <div class="score" id="finalScore">
+                0 / 20
+            </div>
+
+            <button class="btn btn-flip" onclick="restartQuiz()">
+                🔄 Chơi lại
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+const words = [
+
+    {
+        chinese:"习惯",
+        pinyin:"xíguàn",
+        meaning:"Thói quen",
+        example:"这是我的习惯。"
+    },
+
+    {
+        chinese:"了解",
+        pinyin:"liǎojiě",
+        meaning:"Hiểu, tìm hiểu",
+        example:"我了解你的意思。"
+    },
+
+    {
+        chinese:"点钟",
+        pinyin:"diǎnzhōng",
+        meaning:"Giờ, giờ đúng",
+        example:"现在三点钟。"
+    },
+
+    {
+        chinese:"路上",
+        pinyin:"lùshàng",
+        meaning:"Trên đường",
+        example:"我在路上。"
+    },
+
+    {
+        chinese:"正在",
+        pinyin:"zhèngzài",
+        meaning:"Đang",
+        example:"我正在学习。"
+    },
+
+    {
+        chinese:"一边",
+        pinyin:"yìbiān",
+        meaning:"Vừa... vừa...",
+        example:"我一边走一边听音乐。"
+    },
+
+    {
+        chinese:"散步",
+        pinyin:"sànbù",
+        meaning:"Đi dạo",
+        example:"我喜欢散步。"
+    },
+
+    {
+        chinese:"下边",
+        pinyin:"xiàbian",
+        meaning:"Phía dưới",
+        example:"书在桌子下边。"
+    },
+
+    {
+        chinese:"打太极拳",
+        pinyin:"dǎ tàijíquán",
+        meaning:"Tập Thái Cực Quyền",
+        example:"爷爷每天打太极拳。"
+    },
+
+    {
+        chinese:"湖",
+        pinyin:"hú",
+        meaning:"Hồ",
+        example:"湖很漂亮。"
+    },
+
+    {
+        chinese:"椅子",
+        pinyin:"yǐzi",
+        meaning:"Cái ghế",
+        example:"请坐在椅子上。"
+    },
+
+    {
+        chinese:"刚",
+        pinyin:"gāng",
+        meaning:"Vừa mới",
+        example:"我刚到家。"
+    },
+
+    {
+        chinese:"午饭",
+        pinyin:"wǔfàn",
+        meaning:"Cơm trưa",
+        example:"我们一起吃午饭。"
+    },
+
+    {
+        chinese:"作业",
+        pinyin:"zuòyè",
+        meaning:"Bài tập",
+        example:"我正在做作业。"
+    },
+
+    {
+        chinese:"睡觉",
+        pinyin:"shuìjiào",
+        meaning:"Ngủ",
+        example:"我要睡觉了。"
+    },
+
+    {
+        chinese:"马上",
+        pinyin:"mǎshàng",
+        meaning:"Ngay lập tức",
+        example:"我马上回来。"
+    },
+
+    {
+        chinese:"旅行",
+        pinyin:"lǚxíng",
+        meaning:"Du lịch",
+        example:"我喜欢旅行。"
+    },
+
+    {
+        chinese:"愉快",
+        pinyin:"yúkuài",
+        meaning:"Vui vẻ",
+        example:"祝你旅行愉快！"
+    },
+
+    {
+        chinese:"晚安",
+        pinyin:"wǎn'ān",
+        meaning:"Chúc ngủ ngon",
+        example:"晚安，明天见！"
+    },
+
+    {
+        chinese:"接",
+        pinyin:"jiē",
+        meaning:"Đón, nhận",
+        example:"我去机场接你。"
+    }
+
+];
+
+
+let current = 0;
+
+
+/* =========================
+   FLASHCARD
+========================= */
+
+function updateCard(){
+
+    const word = words[current];
+
+    document.getElementById("chinese").textContent = word.chinese;
+
+    document.getElementById("backChinese").textContent = word.chinese;
+
+    document.getElementById("pinyin").textContent = word.pinyin;
+
+    document.getElementById("meaning").textContent = word.meaning;
+
+    document.getElementById("example").textContent = word.example;
+
+    document.getElementById("cardNumber").textContent =
+        `${current + 1} / ${words.length}`;
+
+    document.getElementById("cardNumberBack").textContent =
+        `${current + 1} / ${words.length}`;
+
+    const progress =
+        ((current + 1) / words.length) * 100;
+
+    document.getElementById("progressBar").style.width =
+        progress + "%";
+
+    document.getElementById("flashcard")
+        .classList.remove("flipped");
+}
+
+
+function flipCard(){
+
+    document.getElementById("flashcard")
+        .classList.toggle("flipped");
+}
+
+
+function nextCard(){
+
+    current++;
+
+    if(current >= words.length){
+        current = 0;
+    }
+
+    updateCard();
+}
+
+
+function previousCard(){
+
+    current--;
+
+    if(current < 0){
+        current = words.length - 1;
+    }
+
+    updateCard();
+}
+
+
+/* =========================
+   TAB
+========================= */
+
+function showFlashcards(){
+
+    document.getElementById("flashcards")
+        .classList.remove("hide");
+
+    document.getElementById("quiz")
+        .classList.remove("show");
+
+    document.querySelectorAll(".tab")[0]
+        .classList.add("active");
+
+    document.querySelectorAll(".tab")[1]
+        .classList.remove("active");
+}
+
+
+function showQuiz(){
+
+    document.getElementById("flashcards")
+        .classList.add("hide");
+
+    document.getElementById("quiz")
+        .classList.add("show");
+
+    document.querySelectorAll(".tab")[1]
+        .classList.add("active");
+
+    document.querySelectorAll(".tab")[0]
+        .classList.remove("active");
+
+    startQuiz();
+}
+
+
+/* =========================
+   QUIZ
+========================= */
+
+let quizWords = [];
+let quizIndex = 0;
+let score = 0;
+let answered = false;
+
+
+function shuffle(array){
+
+    return [...array].sort(() => Math.random() - 0.5);
+
+}
+
+
+function startQuiz(){
+
+    quizWords = shuffle(words);
+
+    quizIndex = 0;
+
+    score = 0;
+
+    answered = false;
+
+    document.getElementById("quizResult")
+        .style.display = "none";
+
+    document.getElementById("answers")
+        .style.display = "grid";
+
+    showQuestion();
+}
+
+
+function showQuestion(){
+
+    if(quizIndex >= quizWords.length){
+
+        finishQuiz();
+
+        return;
+    }
+
+    answered = false;
+
+    const word = quizWords[quizIndex];
+
+    document.getElementById("quizNumber").textContent =
+        `Câu ${quizIndex + 1} / ${quizWords.length}`;
+
+    document.getElementById("quizScore").textContent =
+        `⭐ Điểm: ${score}`;
+
+    document.getElementById("quizQuestion").textContent =
+        word.chinese;
+
+    document.getElementById("quizPinyin").textContent =
+        word.pinyin;
+
+
+    const wrongAnswers = shuffle(
+        words.filter(w => w.chinese !== word.chinese)
+    ).slice(0,3);
+
+
+    const options = shuffle([
+        word,
+        ...wrongAnswers
+    ]);
+
+
+    const answersDiv =
+        document.getElementById("answers");
+
+    answersDiv.innerHTML = "";
+
+
+    options.forEach(option => {
+
+        const button =
+            document.createElement("button");
+
+        button.className = "answer";
+
+        button.textContent =
+            option.meaning;
+
+        button.onclick = () =>
+            checkAnswer(button, option, word);
+
+        answersDiv.appendChild(button);
+
+    });
+
+}
+
+
+function checkAnswer(button, selected, correct){
+
+    if(answered) return;
+
+    answered = true;
+
+    const buttons =
+        document.querySelectorAll(".answer");
+
+
+    buttons.forEach(btn => {
+
+        btn.disabled = true;
+
+    });
+
+
+    if(selected.chinese === correct.chinese){
+
+        button.classList.add("correct");
+
+        score++;
+
+        document.getElementById("quizScore").textContent =
+            `⭐ Điểm: ${score}`;
+
+    }else{
+
+        button.classList.add("wrong");
+
+        buttons.forEach(btn => {
+
+            if(btn.textContent === correct.meaning){
+
+                btn.classList.add("correct");
+
+            }
+
+        });
+
+    }
+
+
+    setTimeout(() => {
+
+        quizIndex++;
+
+        showQuestion();
+
+    }, 900);
+
+}
+
+
+function finishQuiz(){
+
+    document.getElementById("answers")
+        .style.display = "none";
+
+    document.querySelector(".quiz-question")
+        .style.display = "none";
+
+    document.querySelector(".quiz-pinyin")
+        .style.display = "none";
+
+    document.getElementById("quizResult")
+        .style.display = "block";
+
+    document.getElementById("finalScore")
+        .textContent =
+        `${score} / ${quizWords.length}`;
+
+}
+
+
+function restartQuiz(){
+
+    document.querySelector(".quiz-question")
+        .style.display = "block";
+
+    document.querySelector(".quiz-pinyin")
+        .style.display = "block";
+
+    startQuiz();
+
+}
+
+
+/* Khởi động */
+
+updateCard();
+
+</script>
+
+</body>
+</html>
